@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Dosen Penguji - Simulasi Seminar Proposal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .container {
+            max-width: 800px;
+        }
+        .screen-container {
+            display: none;
+        }
+        .screen-container.active {
+            display: block;
+        }
+        .drop-area {
+            border: 2px dashed #9ca3af;
+            background-color: #f9fafb;
+            transition: all 0.3s ease;
+        }
+        .drop-area.active {
+            background-color: #e5e7eb;
+            border-color: #4b5563;
+        }
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-top: 4px solid #4f46e5;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div id="app" class="bg-white rounded-2xl shadow-xl w-full container mx-auto p-8 lg:p-12 space-y-8">
+        <!-- HEADER -->
+        <header class="flex flex-col items-center justify-center text-center">
+            <h1 class="text-3xl font-bold text-gray-800">AI Dosen Penguji</h1>
+            <h2 class="text-xl font-medium text-gray-600">Simulasi Seminar Proposal</h2>
+        </header>
+
+        <!-- PHASE 1: INISIASI SESI -->
+        <div id="phase1" class="screen-container active">
+            <!-- LAYAR 1.1: HALAMAN AWAL -->
+            <div id="screen1-1" class="space-y-6 text-center">
+                <p class="text-gray-700 text-lg">
+                    Selamat Datang! Unggah proposal Anda dalam format .pdf untuk memulai sesi.
+                </p>
+                <div id="drop-area" class="drop-area rounded-lg p-10 flex flex-col items-center justify-center cursor-pointer">
+                    <input type="file" id="fileInput" accept=".pdf" class="hidden">
+                    <svg class="w-16 h-16 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-4-4v-1a4 4 0 014-4h12a4 4 0 014 4v1a4 4 0 01-4 4H7z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11v6m-3-3h6"></path>
+                    </svg>
+                    <p class="text-gray-500 font-medium text-lg">Seret & Lepas File PDF Anda di Sini</p>
+                    <p class="text-gray-400 my-2">atau</p>
+                    <button id="selectFileBtn" class="bg-indigo-600 text-white font-semibold py-2 px-6 rounded-full shadow-lg hover:bg-indigo-700 transition duration-300">Pilih File dari Komputer</button>
+                </div>
+                <p class="text-sm text-gray-500 mt-4">Sesi akan berjalan selama 30 menit setelah dimulai.</p>
+            </div>
+
+            <!-- LAYAR 1.2: PROSES EKSTRAKSI -->
+            <div id="screen1-2" class="space-y-6 text-center hidden">
+                <div class="flex flex-col items-center">
+                    <div class="spinner mb-4"></div>
+                    <p class="text-lg font-medium text-gray-700">Menganalisis Dokumen & Mengekstrak Poin-Poin Kunci...</p>
+                </div>
+                <div class="text-left bg-gray-50 rounded-lg p-6 space-y-2">
+                    <p class="text-sm text-gray-600">&gt; Membaca file: <span id="fileName"></span></p>
+                    <p class="text-sm text-gray-600">&gt; Mengekstrak abstrak...</p>
+                    <p class="text-sm text-gray-600">&gt; Mencari rumusan masalah...</p>
+                    <p class="text-sm text-gray-600">&gt; Mengidentifikasi metodologi...</p>
+                </div>
+                <p class="text-gray-500">Harap tunggu, AI sedang "membaca" proposal Anda.</p>
+            </div>
+
+            <!-- LAYAR 1.3: SESI SIAP -->
+            <div id="screen1-3" class="space-y-6 hidden">
+                <div class="text-center">
+                    <div class="flex items-center justify-center text-green-500 mb-4">
+                        <svg class="w-12 h-12 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2l4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <h3 class="text-2xl font-bold">Dokumen Berhasil Diproses!</h3>
+                    </div>
+                    <p class="text-lg text-gray-700">Sesi Anda Telah Dibuat.</p>
+                </div>
+                <div class="bg-gray-50 rounded-lg p-6">
+                    <p class="text-gray-800 font-semibold mb-2">Ringkasan Abstrak Terdeteksi:</p>
+                    <p id="abstractSummary" class="text-gray-600 italic">"Penelitian ini bertujuan untuk menganalisis pengaruh penggunaan media sosial terhadap prestasi akademik mahasiswa..."</p>
+                </div>
+                <div class="bg-yellow-50 text-yellow-800 rounded-lg p-4 font-medium">
+                    <p class="mb-2">PERSIAPAN SEBELUM MULAI:</p>
+                    <ul class="list-disc list-inside space-y-1">
+                        <li>Pastikan mikrofon Anda aktif dan berfungsi.</li>
+                        <li>Anda memiliki waktu 30 menit setelah sesi dimulai.</li>
+                    </ul>
+                </div>
+                <div class="text-center">
+                    <button id="startSessionBtn" class="bg-green-600 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:bg-green-700 transition duration-300 transform hover:scale-105">
+                        MULAI SESI SIMULASI
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PHASE 2: INTERAKSI REAL-TIME -->
+        <div id="phase2" class="screen-container hidden">
+             <!-- LAYAR 2.1: MENGHUBUNGKAN... -->
+            <div id="screen2-1" class="space-y-6 text-center">
+                <div class="flex flex-col items-center">
+                    <div class="spinner mb-4"></div>
+                    <p class="text-lg font-medium text-gray-700">Menyambungkan ke Ruang Simulasi...</p>
+                    <p class="text-sm text-gray-500">Memvalidasi ID Sesi Anda...</p>
+                </div>
+            </div>
+
+            <!-- LAYAR 2.2: SESI LIVE -->
+            <div id="screen2-2" class="hidden">
+                <div class="flex justify-between items-center text-sm text-gray-600 mb-4 px-4 py-2 bg-gray-50 rounded-lg shadow-inner">
+                    <div class="flex items-center space-x-2">
+                        <span id="connectionStatus" class="flex items-center text-green-600 font-bold">
+                            <span class="relative flex h-3 w-3">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+                            </span>
+                            <span class="ml-2">Terhubung</span>
+                        </span>
+                        <span class="text-gray-400">|</span>
+                        <span>Sisa Waktu: <span id="timer" class="font-bold">30:00</span></span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button id="helpBtn" class="text-gray-500 hover:text-indigo-600 font-semibold transition duration-200">🆘 Bantuan</button>
+                        <button id="endSessionBtn" class="text-red-500 hover:text-red-700 font-semibold transition duration-200">Selesaikan Sesi</button>
+                    </div>
+                </div>
+
+                <div class="flex flex-col lg:flex-row space-y-6 lg:space-y-0 lg:space-x-6">
+                    <!-- KONTROL & STATUS -->
+                    <div class="lg:w-1/3 bg-gray-50 p-6 rounded-lg shadow-md space-y-4">
+                        <p class="font-semibold text-gray-800">STATUS SAAT INI:</p>
+                        <div id="statusMessage" class="text-gray-600">
+                            Giliran Anda. Tekan tombol mikrofon untuk berbicara.
+                        </div>
+                        <div class="flex items-center justify-center">
+                            <button id="micBtn" class="w-24 h-24 rounded-full bg-indigo-600 flex items-center justify-center text-white transition-transform duration-300 transform hover:scale-105 active:scale-95 shadow-lg">
+                                <svg id="mic-icon" class="w-12 h-12" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path>
+                                    <path d="M10 12a5 5 0 00-5 5h10a5 5 0 00-5-5z"></path>
+                                </svg>
+                                <svg id="stop-icon" class="w-12 h-12 hidden text-red-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 9a1 1 0 000 2h4a1 1 0 100-2H8z" clip-rule="evenodd"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        <p id="micStatus" class="text-center text-sm text-gray-500">
+                            (Status: Dinonaktifkan)
+                        </p>
+                    </div>
+
+                    <!-- TRANSKRIP PERCAKAPAN -->
+                    <div class="lg:w-2/3 bg-white p-6 rounded-lg shadow-md flex-1 flex flex-col">
+                        <p class="font-semibold text-gray-800 mb-2">TRANSKRIP PERCAKAPAN</p>
+                        <div id="transcript" class="flex-1 overflow-y-auto space-y-4 text-sm bg-gray-50 p-4 rounded-lg">
+                            <!-- Percakapan akan muncul di sini -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PHASE 3: EVALUASI & PENILAIAN -->
+        <div id="phase3" class="screen-container hidden">
+            <!-- LAYAR 3.1: MENGANALISIS... -->
+            <div id="screen3-1" class="space-y-6 text-center">
+                <div class="flex flex-col items-center">
+                    <div class="spinner mb-4"></div>
+                    <p class="text-lg font-medium text-gray-700">AI Penilai Sedang Menganalisis Transkrip Sesi Anda...</p>
+                </div>
+                <div class="text-left bg-gray-50 rounded-lg p-6 space-y-2">
+                    <p class="text-sm text-gray-600">&gt; Mengevaluasi relevansi jawaban...</p>
+                    <p class="text-sm text-gray-600">&gt; Menganalisis kejelasan penyampaian...</p>
+                    <p class="text-sm text-gray-600">&gt; Mengukur penguasaan materi...</p>
+                </div>
+                <p class="text-gray-500">Mohon tunggu sebentar.</p>
+            </div>
+
+            <!-- LAYAR 3.2: LAPORAN HASIL -->
+            <div id="screen3-2" class="hidden space-y-6">
+                <h3 class="text-2xl font-bold text-center text-gray-800">Laporan Evaluasi Sesi Anda</h3>
+                
+                <div class="flex flex-col md:flex-row space-y-6 md:space-y-0 md:space-x-6">
+                    <div class="bg-indigo-600 text-white rounded-lg p-6 text-center shadow-lg w-full md:w-1/3 flex flex-col justify-center items-center">
+                        <p class="text-lg font-medium">SKOR AKHIR</p>
+                        <p id="finalScore" class="text-6xl font-extrabold my-4">85.3</p>
+                    </div>
+                    <div class="bg-gray-50 rounded-lg p-6 shadow-md w-full md:w-2/3">
+                        <p class="font-semibold text-gray-800 mb-2">UMPAN BALIK DARI AI PENILAI:</p>
+                        <p id="aiFeedback" class="text-gray-600 italic">"Performa Anda sangat baik. Anda menunjukkan penguasaan materi yang kuat dan berhasil menjawab sebagian besar pertanyaan dengan relevan."</p>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <p class="font-semibold text-gray-800">RINCIAN PENILAIAN:</p>
+                    <div class="space-y-2">
+                        <div class="flex items-center">
+                            <span class="w-1/4 text-gray-700">Relevansi (Relevance):</span>
+                            <div class="w-3/4 bg-gray-200 rounded-full h-4">
+                                <div id="relevanceBar" class="bg-blue-500 h-4 rounded-full transition-all duration-500" style="width: 90%;"></div>
+                            </div>
+                            <span class="ml-2 font-medium text-gray-700">90/100</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="w-1/4 text-gray-700">Kejelasan (Clarity):</span>
+                            <div class="w-3/4 bg-gray-200 rounded-full h-4">
+                                <div id="clarityBar" class="bg-blue-500 h-4 rounded-full transition-all duration-500" style="width: 82%;"></div>
+                            </div>
+                            <span class="ml-2 font-medium text-gray-700">82/100</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="w-1/4 text-gray-700">Penguasaan (Mastery):</span>
+                            <div class="w-3/4 bg-gray-200 rounded-full h-4">
+                                <div id="masteryBar" class="bg-blue-500 h-4 rounded-full transition-all duration-500" style="width: 84%;"></div>
+                            </div>
+                            <span class="ml-2 font-medium text-gray-700">84/100</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col md:flex-row space-y-4 md:space-y-0 md:space-x-4 justify-center mt-8">
+                    <button class="bg-gray-300 text-gray-800 font-bold py-3 px-8 rounded-full shadow-lg hover:bg-gray-400 transition duration-300">
+                        Unduh Laporan
+                    </button>
+                    <button id="newSessionBtn" class="bg-indigo-600 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:bg-indigo-700 transition duration-300">
+                        Coba Sesi Baru (Upload Lagi)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Gunakan variabel ini untuk mengelola state atau layar yang sedang aktif.
+        let currentState = 'upload';
+        
+        // Elemen-elemen UI
+        const appContainer = document.getElementById('app');
+        const phase1 = document.getElementById('phase1');
+        const screen1_1 = document.getElementById('screen1-1');
+        const screen1_2 = document.getElementById('screen1-2');
+        const screen1_3 = document.getElementById('screen1-3');
+        const phase2 = document.getElementById('phase2');
+        const screen2_1 = document.getElementById('screen2-1');
+        const screen2_2 = document.getElementById('screen2-2');
+        const phase3 = document.getElementById('phase3');
+        const screen3_1 = document.getElementById('screen3-1');
+        const screen3_2 = document.getElementById('screen3-2');
+        const fileInput = document.getElementById('fileInput');
+        const selectFileBtn = document.getElementById('selectFileBtn');
+        const dropArea = document.getElementById('drop-area');
+        const fileNameSpan = document.getElementById('fileName');
+        const startSessionBtn = document.getElementById('startSessionBtn');
+        const micBtn = document.getElementById('micBtn');
+        const micStatusSpan = document.getElementById('micStatus');
+        const statusMessageDiv = document.getElementById('statusMessage');
+        const endSessionBtn = document.getElementById('endSessionBtn');
+        const newSessionBtn = document.getElementById('newSessionBtn');
+        const transcriptDiv = document.getElementById('transcript');
+        const timerSpan = document.getElementById('timer');
+
+        // Fungsionalitas browser Speech-to-Text & Text-to-Speech
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const SpeechSynthesis = window.speechSynthesis;
+        const recognition = SpeechRecognition ? new SpeechRecognition() : null;
+        const synth = SpeechSynthesis;
+
+        // Simulasi data & state
+        let timerInterval;
+        let totalTime = 30 * 60; // 30 menit dalam detik
+        let isSpeaking = false;
+        let aiResponses = [
+            "Baik, kita mulai. Selamat datang dalam sesi simulasi seminar proposal. Silakan Anda mempresentasikan latar belakang dan rumusan masalah dari proposal Anda.",
+            "Saya mengerti. Sekarang, coba jelaskan lebih detail tentang metodologi penelitian yang Anda gunakan. Mengapa Anda memilih metode tersebut?",
+            "Menarik. Apakah ada keterbatasan atau tantangan yang mungkin Anda hadapi dengan metodologi itu? Dan bagaimana Anda akan mengatasinya?",
+            "Baik, saya rasa cukup untuk hari ini. Waktu kita sudah habis. Terima kasih atas partisipasinya."
+        ];
+        let responseIndex = 0;
+
+        // Fungsi untuk mengganti layar
+        function switchScreen(screenId) {
+            const screens = document.querySelectorAll('.screen-container');
+            screens.forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        // Fungsi untuk menampilkan layar
+        function showScreen(screenId) {
+            const screens = document.querySelectorAll('.screen-container > div');
+            screens.forEach(screen => {
+                screen.classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        // Event listener untuk tombol dan area file
+        selectFileBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file && file.type === 'application/pdf') {
+                processFile(file);
+            } else {
+                alert('Mohon unggah file dalam format PDF.');
+            }
+        });
+
+        dropArea.addEventListener('dragover', (event) => {
+            event.preventDefault();
+            dropArea.classList.add('active');
+        });
+
+        dropArea.addEventListener('dragleave', () => {
+            dropArea.classList.remove('active');
+        });
+
+        dropArea.addEventListener('drop', (event) => {
+            event.preventDefault();
+            dropArea.classList.remove('active');
+            const file = event.dataTransfer.files[0];
+            if (file && file.type === 'application/pdf') {
+                processFile(file);
+            } else {
+                alert('Mohon unggah file dalam format PDF.');
+            }
+        });
+
+        // Simulasi proses file
+        function processFile(file) {
+            switchScreen('phase1');
+            showScreen('screen1-2');
+            fileNameSpan.textContent = file.name;
+
+            setTimeout(() => {
+                switchScreen('phase1');
+                showScreen('screen1-3');
+            }, 3000); // Simulasi 3 detik proses
+        }
+
+        startSessionBtn.addEventListener('click', () => {
+            switchScreen('phase2');
+            showScreen('screen2-1');
+            setTimeout(() => {
+                switchScreen('phase2');
+                showScreen('screen2-2');
+                startTimer();
+                speakAIResponse(aiResponses[responseIndex++]);
+            }, 2000); // Simulasi 2 detik koneksi
+        });
+
+        endSessionBtn.addEventListener('click', () => {
+            endSession();
+        });
+
+        newSessionBtn.addEventListener('click', () => {
+            window.location.reload();
+        });
+        
+        // Fungsi untuk memulai timer
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                totalTime--;
+                const minutes = Math.floor(totalTime / 60);
+                const seconds = totalTime % 60;
+                timerSpan.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                
+                if (totalTime <= 0) {
+                    clearInterval(timerInterval);
+                    endSession();
+                } else if (totalTime === 25) { // Simulasi sesi akan berakhir
+                    addMessageToTranscript('Dosen', 'Baik, waktu kita hampir habis. Sebagai penutup, terima kasih...', true);
+                    // Nonaktifkan mikrofon
+                    micBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+                    micBtn.classList.add('bg-gray-400', 'cursor-not-allowed');
+                    micBtn.disabled = true;
+                    micStatusSpan.textContent = '(Sesi Selesai)';
+                }
+            }, 1000);
+        }
+
+        // Fungsi untuk mengakhiri sesi
+        function endSession() {
+            clearInterval(timerInterval);
+            if (synth.speaking) {
+                synth.cancel();
+            }
+            if (recognition) {
+                recognition.stop();
+            }
+
+            switchScreen('phase3');
+            showScreen('screen3-1');
+            
+            setTimeout(() => {
+                // Simulasi skor
+                const relevance = Math.floor(Math.random() * 20) + 80;
+                const clarity = Math.floor(Math.random() * 20) + 75;
+                const mastery = Math.floor(Math.random() * 20) + 78;
+                const finalScore = ((relevance + clarity + mastery) / 3).toFixed(1);
+
+                document.getElementById('finalScore').textContent = finalScore;
+                document.getElementById('relevanceBar').style.width = `${relevance}%`;
+                document.getElementById('clarityBar').style.width = `${clarity}%`;
+                document.getElementById('masteryBar').style.width = `${mastery}%`;
+                document.querySelector('#relevanceBar + span').textContent = `${relevance}/100`;
+                document.querySelector('#clarityBar + span').textContent = `${clarity}/100`;
+                document.querySelector('#masteryBar + span').textContent = `${mastery}/100`;
+
+                switchScreen('phase3');
+                showScreen('screen3-2');
+            }, 3000); // Simulasi 3 detik analisis
+        }
+
+        // Fungsi untuk menambah pesan ke transkrip
+        function addMessageToTranscript(speaker, text, isAI = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('mb-4');
+            const speakerSpan = document.createElement('span');
+            speakerSpan.classList.add('font-bold', isAI ? 'text-blue-800' : 'text-green-800');
+            speakerSpan.textContent = `[${speaker}]: `;
+            const textSpan = document.createElement('span');
+            textSpan.textContent = text;
+            messageDiv.appendChild(speakerSpan);
+            messageDiv.appendChild(textSpan);
+            transcriptDiv.appendChild(messageDiv);
+            transcriptDiv.scrollTop = transcriptDiv.scrollHeight; // Auto-scroll
+        }
+        
+        // Fungsi untuk AI merespons
+        function speakAIResponse(text) {
+            isSpeaking = true;
+            statusMessageDiv.innerHTML = 'Dosen sedang berbicara... <span class="text-yellow-500 text-2xl">♫</span>';
+            micBtn.disabled = true;
+            micStatusSpan.textContent = '(Status: Dinonaktifkan)';
+            addMessageToTranscript('Dosen', text);
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'id-ID';
+            utterance.onend = () => {
+                isSpeaking = false;
+                statusMessageDiv.textContent = 'Giliran Anda. Tekan tombol mikrofon untuk berbicara.';
+                micBtn.disabled = false;
+                micStatusSpan.textContent = '(Status: Aktif)';
+            };
+            synth.speak(utterance);
+        }
+
+        // Jika API Speech Recognition didukung
+        if (recognition) {
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'id-ID';
+
+            // Tombol mikrofon
+            micBtn.addEventListener('click', () => {
+                if (isSpeaking) return;
+
+                if (recognition) {
+                    statusMessageDiv.textContent = 'Mendengarkan...';
+                    micStatusSpan.textContent = '(Status: Merekam)';
+                    micBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+                    micBtn.classList.add('bg-red-500', 'animate-pulse');
+                    recognition.start();
+                } else {
+                    alert('API Speech Recognition tidak didukung di browser Anda.');
+                }
+            });
+
+            // Mendengarkan hasil
+            recognition.addEventListener('result', (event) => {
+                const transcript = Array.from(event.results)
+                    .map(result => result[0])
+                    .map(result => result.transcript)
+                    .join('');
+
+                addMessageToTranscript('Anda', transcript);
+                statusMessageDiv.textContent = 'Memproses...';
+                micBtn.classList.remove('bg-red-500', 'animate-pulse');
+                micBtn.classList.add('bg-gray-400', 'cursor-not-allowed');
+                micBtn.disabled = true;
+                micStatusSpan.textContent = '(Status: Dinonaktifkan)';
+                
+                // Simulasi respons AI
+                setTimeout(() => {
+                    const nextResponse = aiResponses[responseIndex++];
+                    if (nextResponse) {
+                        speakAIResponse(nextResponse);
+                    } else {
+                        endSession();
+                    }
+                }, 2000);
+            });
+
+            // Menghentikan rekaman
+            recognition.addEventListener('end', () => {
+                micBtn.classList.remove('bg-red-500', 'animate-pulse');
+                micBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
+            });
+
+            recognition.addEventListener('error', (event) => {
+                console.error('Speech recognition error:', event.error);
+                statusMessageDiv.textContent = 'Terjadi kesalahan saat mendengarkan. Silakan coba lagi.';
+                micBtn.classList.remove('bg-red-500', 'animate-pulse');
+                micBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
+                micBtn.disabled = false;
+                micStatusSpan.textContent = '(Status: Aktif)';
+            });
+        }
+    </script>
+</body>
+</html>
