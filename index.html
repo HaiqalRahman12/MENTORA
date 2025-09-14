@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Voice → Text Real-time + Animasi</title>
+
+  <style>
+    :root{
+      --bg: #0f1724;
+      --card: #0b1220;
+      --accent: #7c3aed;
+      --muted: #94a3b8;
+      --glass: rgba(255,255,255,0.03);
+    }
+    * { box-sizing: border-box; }
+    body{
+      margin:0; min-height:100vh; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg, #071024 0%, #08122a 60%);
+      color: #e6eef8; display:flex; align-items:center; justify-content:center; padding:24px;
+    }
+
+    .app {
+      width:100%; max-width:920px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:16px; padding:28px; box-shadow: 0 10px 30px rgba(2,6,23,0.7);
+      display:grid; grid-template-columns: 340px 1fr; gap:24px;
+    }
+
+    /* Left pane - visualizer */
+    .visual {
+      background: var(--card); border-radius:12px; padding:18px; display:flex; flex-direction:column; align-items:center; gap:16px;
+    }
+    .mic-ring {
+      width:220px; height:220px; display:flex; align-items:center; justify-content:center; position:relative;
+    }
+    .ring {
+      width:140px; height:140px; border-radius:50%; background: radial-gradient(circle at 30% 20%, rgba(124,58,237,0.28), rgba(124,58,237,0.12) 30%, transparent 60%);
+      display:flex; align-items:center; justify-content:center; transition: transform 0.12s ease-out;
+      box-shadow: 0 8px 30px rgba(124,58,237,0.12), inset 0 -6px 20px rgba(0,0,0,0.35);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(124,58,237,0.14);
+    }
+    .dot {
+      width:48px; height:48px; border-radius:50%; background: linear-gradient(180deg,#a78bfa,#7c3aed); box-shadow: 0 6px 20px rgba(124,58,237,0.35);
+      transform-origin:center center; transition: transform 0.12s linear;
+    }
+    .meter {
+      width:100%; height:6px; border-radius:6px; background: rgba(255,255,255,0.05); overflow:hidden;
+      margin-top:8px;
+    }
+    .meter > i { display:block; height:100%; width:0%; background: linear-gradient(90deg,#7c3aed,#60a5fa); transition: width 0.06s linear; }
+
+    .controls { width:100%; display:flex; gap:8px; }
+    button {
+      appearance:none; border:0; padding:10px 14px; border-radius:8px; cursor:pointer; font-weight:600;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      color:var(--accent); border:1px solid rgba(124,58,237,0.12);
+      transition: transform .08s ease, box-shadow .08s ease;
+    }
+    button:active { transform:translateY(1px) scale(.997); }
+    button.primary {
+      background: linear-gradient(90deg,#7c3aed,#60a5fa); color:#041126; box-shadow: 0 8px 24px rgba(96,165,250,0.12);
+      border: none;
+    }
+    .hint { color:var(--muted); font-size:13px; text-align:center; }
+
+    /* Right pane - transcript */
+    .transcript {
+      background: var(--glass); border-radius:12px; padding:18px; display:flex; flex-direction:column; gap:12px;
+    }
+    .title { font-size:18px; font-weight:700; display:flex; align-items:center; gap:10px; }
+    .final { flex:1; overflow:auto; padding:10px; border-radius:8px; background: linear-gradient(180deg, rgba(255,255,255,0.008), rgba(255,255,255,0.01)); min-height:260px; }
+    .final p { margin:0 0 8px 0; line-height:1.6; }
+    .interim { color:#ffd966; font-style:italic; min-height:36px; }
+
+    .small { font-size:13px; color:var(--muted); }
+
+    .status {
+      display:flex; gap:10px; align-items:center; justify-content:space-between;
+    }
+
+    /* small responsive */
+    @media (max-width:880px){
+      .app { grid-template-columns:1fr; padding:18px; }
+      .mic-ring { margin:auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Voice to Text Real-time app">
+    <div class="visual" aria-hidden="false">
+      <div class="mic-ring" aria-hidden="true">
+        <div class="ring" id="ringEl" aria-hidden="true">
+          <div class="dot" id="dotEl" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="meter" aria-hidden="true"><i id="meterFill"></i></div>
+
+      <div class="controls" role="group" aria-label="kontrol rekaman">
+        <button id="startBtn" class="primary">Mulai</button>
+        <button id="stopBtn">Stop</button>
+        <button id="clearBtn">Bersihkan</button>
+      </div>
+
+      <div class="hint small" id="hint">Tekan "Mulai" lalu izinkan akses mikrofon. Gunakan Chrome/Edge untuk hasil terbaik.</div>
+    </div>
+
+    <div class="transcript" >
+      <div class="title">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 1v11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M19 11a7 7 0 0 1-14 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M12 21v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Transkrip Real-time
+      </div>
+
+      <div class="final" id="finalText" aria-live="polite"></div>
+
+      <div class="interim small" id="interimText" aria-live="assertive"></div>
+
+      <div class="status">
+        <div class="small" id="recStatus">Status: <strong id="statusLabel">idle</strong></div>
+        <div class="small">Model: <em id="modelLabel">—</em></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---- Feature detection & setup ----
+    const StartBtn = document.getElementById('startBtn');
+    const StopBtn = document.getElementById('stopBtn');
+    const ClearBtn = document.getElementById('clearBtn');
+    const finalTextEl = document.getElementById('finalText');
+    const interimTextEl = document.getElementById('interimText');
+    const statusLabel = document.getElementById('statusLabel');
+    const modelLabel = document.getElementById('modelLabel');
+    const hint = document.getElementById('hint');
+
+    const ringEl = document.getElementById('ringEl');
+    const dotEl = document.getElementById('dotEl');
+    const meterFill = document.getElementById('meterFill');
+
+    let recognition = null;
+    let listening = false;
+    let audioStream = null;
+    let audioCtx = null;
+    let analyser = null;
+    let mediaSource = null;
+    let rafId = null;
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    if (!SpeechRecognition) {
+      hint.textContent = 'Web Speech API (SpeechRecognition) tidak tersedia di browser ini. Gunakan Chrome/Edge di desktop/Android.';
+      modelLabel.textContent = 'tidak tersedia';
+    } else {
+      modelLabel.textContent = 'WebSpeech (browser)';
+    }
+
+    function setStatus(s){
+      statusLabel.textContent = s;
+    }
+
+    // ---- Audio visualizer using WebAudio ----
+    async function startAudioMonitor(){
+      try {
+        audioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      } catch (err) {
+        console.warn('getUserMedia gagal:', err);
+        hint.textContent = 'Izin mikrofon ditolak atau tidak tersedia.';
+        return;
+      }
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+      mediaSource = audioCtx.createMediaStreamSource(audioStream);
+      mediaSource.connect(analyser);
+
+      const data = new Uint8Array(analyser.frequencyBinCount);
+
+      function updateMeter(){
+        analyser.getByteTimeDomainData(data);
+        // compute RMS (root mean square)
+        let sum = 0;
+        for (let i=0;i<data.length;i++){
+          const v = (data[i] - 128) / 128;
+          sum += v*v;
+        }
+        const rms = Math.sqrt(sum / data.length); // 0..~1
+        // scale for UI
+        const scale = Math.min(2.2, 1 + rms * 6); // dot scaling
+        const ringScale = 1 + rms * 1.4;
+        const meterPercent = Math.min(100, Math.round(rms * 400)); // amplify for visibility
+
+        dotEl.style.transform = `scale(${scale})`;
+        ringEl.style.transform = `scale(${ringScale})`;
+        meterFill.style.width = meterPercent + '%';
+
+        rafId = requestAnimationFrame(updateMeter);
+      }
+      rafId = requestAnimationFrame(updateMeter);
+    }
+
+    function stopAudioMonitor(){
+      if (rafId) cancelAnimationFrame(rafId);
+      if (analyser) analyser.disconnect();
+      if (mediaSource) mediaSource.disconnect();
+      if (audioStream){
+        audioStream.getTracks().forEach(t=>t.stop());
+      }
+      if (audioCtx && audioCtx.state !== 'closed') audioCtx.close();
+      analyser = null; mediaSource = null; audioStream = null; audioCtx = null; rafId = null;
+      // reset visuals
+      dotEl.style.transform = 'scale(1)';
+      ringEl.style.transform = 'scale(1)';
+      meterFill.style.width = '0%';
+    }
+
+    // ---- Speech recognition ----
+    function initRecognition(){
+  if (!SpeechRecognition) return;
+  recognition = new SpeechRecognition();
+  recognition.continuous = true;             // keep listening meski ada jeda
+  recognition.interimResults = true;         // hasil sementara real-time
+  recognition.lang = 'id-ID';                // default Indonesia
+
+  recognition.onstart = () => {
+    setStatus('mendengarkan 🎙️');
+  };
+
+  recognition.onend = () => {
+    if (listening) {
+      console.warn("Recognition berhenti, mencoba restart...");
+      try {
+        recognition.start(); // restart otomatis
+      } catch (err) {
+        console.error("Gagal restart:", err);
+      }
+    } else {
+      setStatus('idle');
+    }
+  };
+
+  recognition.onerror = (ev) => {
+    console.error('SpeechRecognition error', ev);
+    if (ev.error === 'no-speech') {
+      hint.textContent = 'Tidak ada suara terdeteksi. Coba bicara lebih jelas.';
+    } else if (ev.error === 'audio-capture') {
+      hint.textContent = 'Mikrofon tidak ditemukan.';
+    } else {
+      hint.textContent = 'Error: ' + ev.error;
+    }
+  };
+
+  recognition.onresult = (event) => {
+    let interim = '';
+    for (let i = event.resultIndex; i < event.results.length; ++i) {
+      const res = event.results[i];
+      if (res.isFinal) {
+        const text = res[0].transcript.trim();
+        addFinalText(text);
+      } else {
+        interim += res[0].transcript;
+      }
+    }
+    interimTextEl.textContent = interim ? '… ' + interim : '';
+  };
+}
+
+
+    function addFinalText(text){
+      const p = document.createElement('p');
+      // highlight small words? just append plain
+      p.textContent = text;
+      finalTextEl.appendChild(p);
+      // scroll to bottom
+      finalTextEl.scrollTop = finalTextEl.scrollHeight;
+      // clear interim
+      interimTextEl.textContent = '';
+    }
+
+    async function startAll(){
+      if (listening) return;
+      setStatus('meminta izin...');
+      // Start audio monitor (visual)
+      await startAudioMonitor();
+      // Start recognition
+      if (SpeechRecognition){
+        if (!recognition) initRecognition();
+        try {
+          recognition.start();
+          listening = true;
+          setStatus('mendengarkan');
+        } catch (err) {
+          // e.g., failed to start because already started
+          console.warn('recognition.start error', err);
+          try {
+            recognition.stop();
+            recognition.start();
+            listening = true;
+          } catch (e2) {
+            hint.textContent = 'Gagal memulai SpeechRecognition: ' + e2.message;
+          }
+        }
+      } else {
+        setStatus('idle');
+      }
+    }
+
+    function stopAll(){
+      if (!listening) {
+        stopAudioMonitor();
+        if (recognition) recognition.stop();
+        setStatus('idle');
+        return;
+      }
+      if (recognition) recognition.stop();
+      stopAudioMonitor();
+      listening = false;
+      setStatus('idle');
+    }
+
+    function clearTranscript(){
+      finalTextEl.innerHTML = '';
+      interimTextEl.textContent = '';
+    }
+
+    // ---- Wire up buttons ----
+    StartBtn.addEventListener('click', async ()=>{
+      hint.textContent = 'Permintaan izin mikrofon muncul; ijinkan untuk mulai mendengar.';
+      await startAll();
+    });
+    StopBtn.addEventListener('click', ()=>{
+      stopAll();
+      hint.textContent = 'Dihentikan. Tekan Mulai untuk mencoba lagi.';
+    });
+    ClearBtn.addEventListener('click', ()=>{
+      clearTranscript();
+    });
+
+    // Accessibility: keyboard shortcuts: Space to toggle, C to clear, S to stop
+    window.addEventListener('keydown', (e)=>{
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (!listening) StartBtn.click(); else StopBtn.click();
+      } else if (e.key.toLowerCase() === 'c') {
+        ClearBtn.click();
+      } else if (e.key.toLowerCase() === 's') {
+        StopBtn.click();
+      }
+    });
+
+    // ---- Clean up when page unloads ----
+    window.addEventListener('beforeunload', ()=>{
+      if (recognition) try { recognition.stop(); } catch {}
+      stopAudioMonitor();
+    });
+
+    // small UX: show browser/user agent support advice
+    (function detectSupport(){
+      const ua = navigator.userAgent;
+      if (!SpeechRecognition) {
+        // attempt to detect Chrome availability
+        if (/Chrome|Chromium|Edg/.test(ua)) {
+          hint.textContent = 'Browser terdeteksi Chrome/Edge tetapi Web Speech API tidak ditemukan — mungkin fitur diblokir atau versi lama. Coba update Chrome dan pastikan halaman diakses via HTTPS.';
+        } else {
+          hint.textContent = 'Fitur transkripsi realtime bekerja terbaik di Chrome/Edge (desktop & Android).';
+        }
+      } else {
+        hint.textContent = 'Siap. Tekan "Mulai" dan berbicaralah — hasil sementara akan tampil sebelum final.';
+      }
+    })();
+  </script>
+</body>
+</html>

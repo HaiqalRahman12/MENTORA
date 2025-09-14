@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Mic, MicOff, Volume2, HelpCircle, Square } from 'lucide-react';
-
+import { Button } from './ui/button';
+import { Card } from './ui/card';
+//import { ScrollArea } from './ui/scroll-area';
 import { SessionData } from '../page';
 
 interface LiveSessionProps {
@@ -183,99 +185,138 @@ export function LiveSession({ sessionData, onSessionEnd }: LiveSessionProps) {
           </div>
           
           <div className="flex items-center gap-2">
-            <button >
+            <Button variant="outline" size="sm">
               <HelpCircle className="w-4 h-4 mr-1" />
               Bantuan
-            </button>
-            <button  onClick={onSessionEnd}>
+            </Button>
+            <Button variant="outline" size="sm" onClick={onSessionEnd}>
               <Square className="w-4 h-4 mr-1" />
               Selesaikan Sesi
-            </button>
+            </Button>
           </div>
         </div>
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex">
-        {/* Left Panel - Controls & Status */}
-        <div className="w-80 border-r border-border bg-muted/30 p-6">
-          <div className="space-y-6">
-            <div>
-              <h3 className="font-medium mb-3">STATUS SAAT INI:</h3>
-              <div className="flex items-center gap-2">
-                {sessionState === 'listening_ai' && <Volume2 className="w-4 h-4 text-primary animate-pulse" />}
-                <span className="text-sm">{getStatusText()}</span>
-              </div>
-            </div>
-
-            <div className="p-4">
-              <div className="text-center space-y-4">
-                <button
-                 
-                >
-                  {isRecording ? (
-                    <MicOff className="w-6 h-6" />
-                  ) : (
-                    <Mic className="w-6 h-6" />
-                  )}
-                </button>
-                
-                <div className="text-xs text-muted-foreground">
-                  {sessionState === 'waiting_user' && 'Klik untuk berbicara'}
-                  {sessionState === 'user_speaking' && 'Sedang merekam...'}
-                  {sessionState === 'listening_ai' && 'Mikrofon dinonaktifkan'}
-                  {sessionState === 'processing' && 'Memproses...'}
-                  {sessionState === 'ending' && 'Sesi berakhir'}
+      <div className="flex-1 flex flex-col">
+        {/* Animated Orb Section */}
+        <div className="flex-1 flex items-center justify-center bg-gradient-to-b from-blue-50 to-white">
+          <div className="relative">
+            {/* Main Orb */}
+            <div className={`relative w-32 h-32 rounded-full bg-blue-500 shadow-lg transition-all duration-300 ${
+              sessionState === 'listening_ai' || sessionState === 'user_speaking' 
+                ? 'animate-pulse scale-110' 
+                : 'scale-100'
+            }`}>
+              {/* Inner glow effect */}
+              <div className={`absolute inset-2 rounded-full bg-blue-400 transition-all duration-500 ${
+                sessionState === 'listening_ai' || sessionState === 'user_speaking'
+                  ? 'opacity-80 scale-110' 
+                  : 'opacity-60'
+              }`}></div>
+              
+              {/* Center dot */}
+              <div className="absolute inset-1/2 w-4 h-4 -ml-2 -mt-2 rounded-full bg-white opacity-90"></div>
+              
+              {/* Ripple effects */}
+              {(sessionState === 'listening_ai' || sessionState === 'user_speaking') && (
+                <div className="absolute -inset-4">
+                  <div className="w-full h-full rounded-full border-2 border-blue-300 animate-ping opacity-30"></div>
                 </div>
-              </div>
+              )}
+              
+              {(sessionState === 'listening_ai' || sessionState === 'user_speaking') && (
+                <div className="absolute -inset-8">
+                  <div className="w-full h-full rounded-full border border-blue-200 animate-ping opacity-20" style={{animationDelay: '0.3s'}}></div>
+                </div>
+              )}
+            </div>
+            
+            {/* Status text below orb */}
+            <div className="text-center mt-6">
+              <p className="text-sm text-muted-foreground">{getStatusText()}</p>
             </div>
           </div>
         </div>
 
-        {/* Right Panel - Transcript */}
-        <div className="flex-1 flex flex-col">
-          <div className="p-4 border-b border-border">
-            <h3 className="font-medium">TRANSKRIP PERCAKAPAN</h3>
+        {/* Speak Button */}
+        <div className="p-6 border-t border-border bg-white">
+          <div className="flex justify-center">
+            <Button
+              onClick={handleMicToggle}
+              variant={getMicButtonVariant()}
+              size="lg"
+              className="w-20 h-20 rounded-full"
+              //disabled={sessionState === 'connecting' || sessionState === 'listening_ai' || sessionState === 'processing' || sessionState === 'ending'}
+            >
+              {isRecording ? (
+                <MicOff className="w-8 h-8" />
+              ) : (
+                <Mic className="w-8 h-8" />
+              )}
+            </Button>
           </div>
-          
-          <div className="flex-1 p-4" ref={scrollAreaRef}>
-            <div className="space-y-4">
+          <div className="text-center mt-2">
+            <p className="text-xs text-muted-foreground">
+              {sessionState === 'waiting_user' && 'Tekan untuk berbicara'}
+              {sessionState === 'user_speaking' && 'Sedang merekam...'}
+              {sessionState === 'listening_ai' && 'AI sedang berbicara'}
+              {sessionState === 'processing' && 'Memproses...'}
+              {sessionState === 'ending' && 'Sesi berakhir'}
+            </p>
+          </div>
+        </div>
+
+        {/* Transcript Section */}
+        <div className="border-t border-border bg-gray-50">
+          <div className="h-64" ref={scrollAreaRef}>
+            <div className="p-4 space-y-3">
               {transcript.map((message) => (
-                <div key={message.id} className="space-y-2">
-                  <div className={`flex ${message.speaker === 'user' ? 'justify-end' : 'justify-start'}`}>
-                    <div className={`max-w-[80%] p-3 rounded-lg ${
-                      message.speaker === 'dosen' 
-                        ? 'bg-blue-100 text-blue-900' 
-                        : 'bg-green-100 text-green-900'
-                    }`}>
-                      <div className="font-medium text-xs mb-1">
-                        [{message.speaker === 'dosen' ? 'Dosen' : 'Anda'}]:
-                      </div>
-                      <div className="text-sm">{message.text}</div>
+                <div key={message.id} className="flex items-start gap-3">
+                  <div className="text-xl">
+                    {message.speaker === 'user' ? '👩' : '🤖'}
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-sm font-medium">
+                        {message.speaker === 'user' ? 'Mahasiswa:' : 'Mentora:'}
+                      </span>
                     </div>
+                    <p className="text-sm text-gray-700 leading-relaxed">
+                      "{message.text}"
+                    </p>
                   </div>
                 </div>
               ))}
               
+              {/* Typing indicators */}
               {sessionState === 'listening_ai' && (
-                <div className="flex justify-start">
-                  <div className="bg-blue-100 text-blue-900 p-3 rounded-lg">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce"></div>
-                      <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
-                      <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
+                <div className="flex items-start gap-3">
+                  <div className="text-xl">🤖</div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-sm font-medium">Mentora:</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+                      <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
+                      <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
                     </div>
                   </div>
                 </div>
               )}
               
               {sessionState === 'processing' && (
-                <div className="flex justify-end">
-                  <div className="bg-green-100 text-green-900 p-3 rounded-lg">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 bg-green-500 rounded-full animate-bounce"></div>
-                      <div className="w-2 h-2 bg-green-500 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
-                      <div className="w-2 h-2 bg-green-500 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
+                <div className="flex items-start gap-3">
+                  <div className="text-xl">👩</div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-sm font-medium">Mahasiswa:</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+                      <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
+                      <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
                     </div>
                   </div>
                 </div>
